@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HitMaker Suno</title>
+    
+    <!-- Подключение манифеста для установки как приложения -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Иконки для Apple и Браузера -->
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <!-- Цвет шторки браузера на телефоне -->
+    <meta name="theme-color" content="#6366f1">
+
+    <!-- Современный шрифт -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --accent: #8b5cf6; /* Фиолетовый космос */
+            --bg: #0f172a; /* Темно-синий фон */
+            --card-bg: #1e293b;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 100px; /* Место под нижнюю панель */
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            padding: 30px 20px;
+            text-align: center;
+            border-radius: 0 0 30px 30px;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.4);
+            margin-bottom: 30px;
+        }
+
+        .header h1 { font-weight: 800; font-size: 2em; margin-bottom: 5px; }
+        .header p { opacity: 0.8; font-size: 0.9em; }
+
+        .container { max-width: 800px; margin: 0 auto; padding: 0 15px; }
+
+        .section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .section h2 {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #a5b4fc; /* Светло-фиолетовый заголовок */
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 800;
+        }
+
+        .tags-container { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tags-container input[type="checkbox"] { display: none; }
+
+        .tags-container label {
+            background: #334155;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--text);
+            transition: 0.2s;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        /* Подсветка выбранного */
+        .tags-container input[type="checkbox"]:checked + label {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+            border-color: #818cf8;
+        }
+
+        .custom-input {
+            width: 100%; margin-top: 12px; padding: 12px;
+            background: #0f172a; border: 1px solid #334155;
+            border-radius: 10px; color: white; font-family: inherit;
+        }
+        .custom-input:focus { outline: none; border-color: var(--primary); }
+
+        /* Плавающая панель результата */
+        .result-sticky {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            z-index: 1000;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+        }
+
+        .result-content { max-width: 800px; margin: 0 auto; }
+
+        .prompt-output {
+            font-family: 'Courier New', monospace;
+            color: #4ade80; /* Зеленый терминальный цвет */
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .btn-group { display: grid; grid-template-columns: 3fr 1fr; gap: 10px; }
+
+        .btn {
+            border: none; padding: 14px; border-radius: 12px;
+            font-weight: 800; font-size: 1em; cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .btn-copy { background: var(--primary); color: white; }
+        .btn-copy:active { transform: scale(0.95); background: var(--primary-dark); }
+        .btn-clear { background: #334155; color: white; }
+
+        .copied-tooltip {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #4ade80; color: #064e3b;
+            padding: 15px 30px; border-radius: 50px;
+            font-weight: bold; display: none; z-index: 2000;
+            box-shadow: 0 10px 30px rgba(74, 222, 128, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="icon-192.png" style="width: 50px; border-radius: 12px; margin-bottom: 10px;" onerror="this.style.display='none'">
+        <h1>HitMaker Suno</h1>
+    </div>
+
+    <div class="container">
+        
+        <!-- СТИЛЬ (Жанры) -->
+        <div class="section">
+            <h2>🎹 Стиль / Жанр</h2>
+            <div class="tags-container">
+                <!-- SPACE & ELECTRONIC -->
+                <input type="checkbox" id="g1" value="Space Disco"><label for="g1">Space Disco 🚀</label>
+                <input type="checkbox" id="g2" value="Cosmic Synthpop"><label for="g2">Cosmic Synth</label>
+                <input type="checkbox" id="g3" value="Dark Synthwave"><label for="g3">Synthwave</label>
+                <input type="checkbox" id="g4" value="Techno"><label for="g4">Techno</label>
+                <input type="checkbox" id="g5" value="Trance"><label for="g5">Trance</label>
+                <input type="checkbox" id="g6" value="Ambient Soundscape"><label for="g6">Ambient</label>
+                
+                <!-- POP & ROCK -->
+                <input type="checkbox" id="g7" value="Cinematic Pop"><label for="g7">Cinematic Pop</label>
+                <input type="checkbox" id="g8" value="Progressive Rock"><label for="g8">Prog Rock</label>
+                <input type="checkbox" id="g9" value="Heavy Metal"><label for="g9">Metal</label>
+                <input type="checkbox" id="g10" value="Rock Ballad"><label for="g10">Rock Ballad</label>
+                <input type="checkbox" id="g11" value="Indie Rock"><label for="g11">Indie</label>
+                
+                <!-- URBAN -->
+                <input type="checkbox" id="g12" value="Lo-Fi Hip Hop"><label for="g12">Lo-Fi</label>
+                <input type="checkbox" id="g13" value="Aggressive Phonk"><label for="g13">Phonk</label>
+                <input type="checkbox" id="g14" value="Deep House"><label for="g14">Deep House</label>
+                <input type="checkbox" id="g15" value="Jazz Fusion"><label for="g15">Jazz</label>
+            </div>
+            <input type="text" class="custom-input" placeholder="+ Свой стиль">
+        </div>
+
+        <!-- ЭПОХА (Для ретро звука) -->
+        <div class="section">
+            <h2>📼 Эпоха / Звук</h2>
+            <div class="tags-container">
+                <input type="checkbox" id="e1" value="80s Retro"><label for="e1">80s Retro</label>
+                <input type="checkbox" id="e2" value="90s Eurodance"><label for="e2">90s Eurodance</label>
+                <input type="checkbox" id="e3" value="Analog Synths"><label for="e3">Analog Synths</label>
+                <input type="checkbox" id="e4" value="Futuristic"><label for="e4">Futuristic</label>
+                <input type="checkbox" id="e5" value="Vintage"><label for="e5">Vintage</label>
+            </div>
+        </div>
+
+        <!-- ГОЛОС -->
+        <div class="section">
+            <h2>🎤 Вокал</h2>
+            <div class="tags-container">
+                <input type="checkbox" id="v1" value="Male Vocals"><label for="v1">Мужской</label>
+                <input type="checkbox" id="v2" value="Female Vocals"><label for="v2">Женский</label>
+                <input type="checkbox" id="v3" value="Robotic Voice"><label for="v3">Робот</label>
+                <input type="checkbox" id="v4" value="Ethereal Choir"><label for="v4">Эфирный хор</label>
+                <input type="checkbox" id="v5" value="Instrumental"><label for="v5">Инструментал</label>
+            </div>
+        </div>
+
+        <!-- АТМОСФЕРА -->
+        <div class="section">
+            <h2>✨ Атмосфера</h2>
+            <div class="tags-container">
+                <input type="checkbox" id="m1" value="Epic"><label for="m1">Эпик</label>
+                <input type="checkbox" id="m2" value="Dreamy"><label for="m2">Сон</label>
+                <input type="checkbox" id="m3" value="Dark & Mysterious"><label for="m3">Мрак</label>
+                <input type="checkbox" id="m4" value="Uplifting"><label for="m4">Подъем</label>
+                <input type="checkbox" id="m5" value="Cyberpunk"><label for="m5">Киберпанк</label>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- НИЖНЯЯ ПАНЕЛЬ -->
+    <div class="result-sticky">
+        <div class="result-content">
+            <div class="prompt-output" id="output">...</div>
+            <div class="btn-group">
+                <button class="btn btn-copy" onclick="copyText()">КОПИРОВАТЬ</button>
+                <button class="btn btn-clear" onclick="clearAll()">✕</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="copied-tooltip" id="tooltip">ГОТОВО! 🚀</div>
+
+    <script>
+        const output = document.getElementById('output');
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        const inputs = document.querySelectorAll('.custom-input');
+
+        function generate() {
+            let tags = [];
+            checkboxes.forEach(cb => { if (cb.checked) tags.push(cb.value); });
+            inputs.forEach(inp => { if (inp.value.trim()) tags.push(inp.value.trim()); });
+
+            if (tags.length === 0) {
+                output.textContent = "Выбери теги...";
+                output.style.opacity = "0.5";
+            } else {
+                output.textContent = tags.join(", ");
+                output.style.opacity = "1";
+            }
+        }
+
+        function copyText() {
+            if (output.textContent === "Выбери теги...") return;
+            navigator.clipboard.writeText(output.textContent);
+            const tooltip = document.getElementById('tooltip');
+            tooltip.style.display = 'block';
+            setTimeout(() => tooltip.style.display = 'none', 1500);
+        }
+
+        function clearAll() {
+            checkboxes.forEach(cb => cb.checked = false);
+            inputs.forEach(inp => inp.value = "");
+            generate();
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', generate));
+        inputs.forEach(inp => inp.addEventListener('input', generate));
+    </script>
+</body>
+</html>
